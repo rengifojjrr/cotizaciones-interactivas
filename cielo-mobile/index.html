@@ -2,10 +2,14 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Cielo Mobile · Mapa de tiendas</title>
+<meta name="theme-color" content="#082b55">
+<title>Cielo Mobile · Locales de Cuba</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-180.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
       integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="estilos.css">
@@ -14,17 +18,22 @@
 <header>
   <div>
     <div class="brand">CIELO MOBILE</div>
-    <h1>Mapa de tiendas · Cuba</h1>
-    <p>Locales provinciales y municipales · asignación del equipo</p>
+    <h1>Locales de Cuba</h1>
+    <p>Reparto, visitas y avance del equipo</p>
   </div>
-  <div class="acciones" id="acciones" hidden>
+  <nav class="acciones" id="acciones" hidden>
     <span class="yo" id="yo"></span>
-    <button id="bPersonas">Personas</button>
+    <button id="bMios" class="mios" hidden></button>
+    <button id="bReparto">Reparto e informes</button>
+    <button id="bNuevo" hidden>+ Añadir local</button>
+    <button id="bPersonas">Equipo</button>
     <button id="bActividad">Actividad</button>
     <button id="bExportar">Descargar Excel</button>
-    <button id="bSalir" title="Cerrar sesión en este navegador">Salir</button>
-  </div>
+    <button id="bSalir" title="Cerrar sesión en este aparato">Salir</button>
+  </nav>
 </header>
+
+<div id="red" class="red" role="status" aria-live="polite" hidden></div>
 
 <!-- Entrada: sin enlace guardado -->
 <section id="entrada" class="entrada" hidden>
@@ -39,10 +48,11 @@
     </div>
     <div id="pedirEnlace" hidden>
       <h2>Entrar</h2>
-      <p>Para entrar necesitas tu enlace personal. Pídeselo al administrador y ábrelo en este navegador.</p>
+      <p>Para entrar necesitas tu enlace personal. Pídeselo al administrador y ábrelo en este aparato.</p>
       <label for="pegarEnlace">¿Ya lo tienes? Pégalo aquí</label>
       <input id="pegarEnlace" placeholder="https://…#k=cm_…" autocomplete="off">
       <button class="primario" id="bPegar">Entrar</button>
+      <p class="muted">Si instalaste el mapa en la pantalla de inicio del teléfono, pega aquí tu enlace la primera vez.</p>
     </div>
     <div id="enlaceNuevo" hidden>
       <h2>Listo: este es tu enlace</h2>
@@ -59,57 +69,106 @@
 
 <main id="app" hidden>
   <section class="stats" id="stats"></section>
-  <div class="notice"><strong>Base preliminar.</strong> Los puntos marcan el municipio, <strong>no la puerta de la
-    oficina</strong>, salvo los que alguien fijó en el mapa (borde negro). Las direcciones salen de directorios
-    públicos: hay que confirmarlas antes de ofrecer un local.</div>
+  <div class="notice">Los puntos son <strong>aproximados</strong> salvo los confirmados en el sitio (borde negro). Las
+    direcciones salen de directorios públicos: confírmalas antes de ofrecer un local.</div>
   <div class="layout">
     <aside class="panel">
       <div class="filters">
-        <strong>Explorar locales</strong>
-        <label for="q">Buscar municipio, oficina o dirección</label>
-        <input id="q" type="search" placeholder="Ej.: Artemisa, Bayamo…">
-        <label for="fProvincia">Provincia</label>
-        <select id="fProvincia"><option value="">Todas las provincias</option></select>
+        <label class="interruptor" id="cajaMios" hidden><input type="checkbox" id="fMios"> <span id="fMiosTxt">Solo mis locales</span></label>
+        <label for="q">Buscar</label>
+        <input id="q" type="search" placeholder="Municipio, oficina, dirección, CM-…, persona">
         <div class="two">
-          <div><label for="fEstado">Estado</label>
-            <select id="fEstado"><option value="">Todos</option></select></div>
-          <div><label for="fTipo">Tipo</label>
-            <select id="fTipo"><option value="">Todos</option><option>Provincial</option>
-              <option>Municipal</option><option>Especial</option></select></div>
+          <div><label for="fProvincia">Provincia</label>
+            <select id="fProvincia"><option value="">Todas</option></select></div>
+          <div><label for="fMunicipio">Municipio</label>
+            <select id="fMunicipio"><option value="">Todos</option></select></div>
+        </div>
+        <div class="two">
+          <div><label for="fEstado">Disponibilidad</label><select id="fEstado"></select></div>
+          <div><label for="fEtapa">Avance</label><select id="fEtapa"></select></div>
         </div>
         <label for="fEncargado">Encargado</label>
         <select id="fEncargado"></select>
-        <label for="fIdent">Oficina</label>
-        <select id="fIdent"><option value="">Todas</option><option value="si">Identificada</option>
-          <option value="no">Por identificar</option></select>
-        <button id="bLimpiar" class="ancho">Limpiar filtros</button>
+        <details id="masFiltros">
+          <summary>Más filtros <span id="nMas"></span></summary>
+          <div class="two">
+            <div><label for="fTipo">Tipo</label>
+              <select id="fTipo"><option value="">Todos</option><option>Provincial</option><option>Municipal</option>
+                <option>Especial</option><option>Adicional</option></select></div>
+            <div><label for="fIdent">Oficina</label>
+              <select id="fIdent"><option value="">Todas</option><option value="si">Identificada</option>
+                <option value="no">Por identificar</option></select></div>
+          </div>
+          <div class="two">
+            <div><label for="fPunto">Punto en el mapa</label>
+              <select id="fPunto"><option value="">Todos</option><option value="mano">Confirmado</option>
+                <option value="osm">Aproximado (OpenStreetMap)</option><option value="municipio">Centro del municipio</option>
+                <option value="!mano">Por confirmar</option></select></div>
+            <div><label for="fFotos">Fotos</label>
+              <select id="fFotos"><option value="">Todas</option><option value="si">Con fotos</option>
+                <option value="no">Sin fotos</option></select></div>
+          </div>
+          <label for="fFalta">Le falta</label>
+          <select id="fFalta"><option value="">—</option><option value="visita">Visitarlo</option>
+            <option value="direccion">Confirmar la dirección</option><option value="punto">Confirmar el punto</option>
+            <option value="fotos">Fotos</option><option value="metros">Metros²</option><option value="apta">Saber si es apto</option>
+            <option value="encargado">Encargado</option></select>
+          <label>Cerca de mí</label>
+          <div class="fila apretada">
+            <button type="button" id="bCerca">📍 Usar mi ubicación</button>
+            <select id="fRadio" aria-label="Distancia"><option value="">Sin límite</option><option value="5">5 km</option>
+              <option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option>
+              <option value="100">100 km</option></select>
+          </div>
+          <label class="check-inline"><input type="checkbox" id="fVisible"> Solo lo que se ve en el mapa</label>
+        </details>
+        <label for="fOrden">Orden y numeración</label>
+        <select id="fOrden">
+          <option value="id">Número (CM-…)</option>
+          <option value="lugar">Provincia y municipio (oeste → este)</option>
+          <option value="avance">Menos avanzados primero</option>
+          <option value="cambio">Últimos cambios primero</option>
+          <option value="distancia">Más cerca de mí primero</option>
+          <option value="ruta">Ruta de visita sugerida</option>
+        </select>
+        <div class="chips" id="chips"></div>
       </div>
-      <div class="results-head" id="cuenta" aria-live="polite"></div>
+      <div class="results-head"><span id="cuenta" aria-live="polite"></span><button id="bLimpiar" class="link">Quitar filtros</button></div>
       <div class="masivo" id="masivo" hidden>
-        <label for="masivoA">Asignar todos los de la lista a</label>
-        <div class="fila"><select id="masivoA"></select><button id="bMasivo">Asignar</button></div>
+        <label for="masivoCampo">Cambiar los <span id="masivoN"></span> de la lista</label>
+        <div class="fila apretada">
+          <select id="masivoCampo"><option value="encargado">Encargado</option><option value="estado">Disponibilidad</option>
+            <option value="etapa">Avance</option></select>
+          <select id="masivoValor"></select>
+          <button id="bMasivo">Aplicar</button>
+        </div>
       </div>
       <div class="list" id="lista"></div>
     </aside>
     <section class="derecha">
       <div class="panel">
         <div class="maphead">
-          <strong>Red territorial</strong>
-          <div class="legend" id="leyenda"></div>
+          <strong>Mapa</strong>
+          <div class="mapctl">
+            <label for="colorPor" class="mini">Color por</label>
+            <select id="colorPor"><option value="estado">Disponibilidad</option><option value="etapa">Avance</option></select>
+            <label class="check-inline mini"><input type="checkbox" id="ligero"> Mapa ligero</label>
+          </div>
         </div>
+        <div class="legend" id="leyenda"></div>
         <div id="mapa" class="mapa" role="region" aria-label="Mapa de Cuba con los locales"></div>
-        <div class="map-bottom" id="mapaPie">El color es el estado del local. Relleno pálido = oficina por identificar.</div>
+        <div class="map-bottom" id="mapaPie"></div>
       </div>
       <article class="panel detail" id="detalle">
         <h2>Elige un local</h2>
-        <p class="muted">Pulsa un punto del mapa o una fila de la lista para ver la dirección, asignarlo y anotar lo que se sabe.</p>
+        <p class="muted">Pulsa un punto del mapa o una fila de la lista para ver la dirección, asignarlo, marcar el avance y subir fotos.</p>
       </article>
     </section>
   </div>
 </main>
 
 <dialog id="dPersonas">
-  <div class="dhead"><h2>Personas</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <div class="dhead"><h2>Equipo</h2><button class="x" data-cerrar>Cerrar</button></div>
   <p class="muted" id="personasAyuda"></p>
   <div id="personasLista"></div>
   <form id="fPersona" class="form-persona" hidden>
@@ -128,12 +187,13 @@
         <select id="pRol">
           <option value="">Sin acceso (solo se le asignan locales)</option>
           <option value="lector">Solo mira</option>
-          <option value="editor">Puede editar y asignar</option>
+          <option value="encargado">Encargado: trabaja sus locales</option>
+          <option value="editor">Puede editar y repartir</option>
           <option value="admin">Administrador</option>
         </select></div>
       <div><label class="check"><input type="checkbox" id="pActivo" checked> Activa</label></div>
     </div>
-    <label for="pNotas">Notas</label><textarea id="pNotas" rows="2" maxlength="2000"></textarea>
+    <label for="pNotas">Notas (solo las ven los administradores)</label><textarea id="pNotas" rows="2" maxlength="2000"></textarea>
     <div class="fila"><button class="primario" type="submit">Guardar</button>
       <button type="button" id="bCancelarPersona">Cancelar</button></div>
   </form>
@@ -141,9 +201,51 @@
   <div id="cajaEnlace" class="caja-enlace" hidden></div>
 </dialog>
 
+<dialog id="dReparto">
+  <div class="dhead"><h2>Reparto e informes</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <div id="repartoCuerpo"></div>
+</dialog>
+
 <dialog id="dActividad">
   <div class="dhead"><h2>Actividad</h2><button class="x" data-cerrar>Cerrar</button></div>
   <div id="actividadLista" class="actividad"></div>
+</dialog>
+
+<dialog id="dNuevo">
+  <div class="dhead"><h2>Añadir un local</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <form id="fNuevo" class="form-nuevo">
+    <p class="muted">Para un local que no está en la lista (otro en el mismo municipio, uno que encontró el equipo…).
+      Recibe el siguiente número CM-.</p>
+    <div class="two">
+      <div><label for="nProvincia">Provincia</label><select id="nProvincia" required></select></div>
+      <div><label for="nMunicipio">Municipio</label><input id="nMunicipio" maxlength="80" list="nMunicipios" required>
+        <datalist id="nMunicipios"></datalist></div>
+    </div>
+    <label for="nNombre">Nombre del local u oficina</label><input id="nNombre" maxlength="200" required>
+    <label for="nDireccion">Dirección</label><input id="nDireccion" maxlength="400" required>
+    <div class="two">
+      <div><label for="nEncargado">Encargado</label><select id="nEncargado"></select></div>
+      <div><label>Punto en el mapa</label>
+        <div class="fila apretada"><button type="button" id="nGps">📡 Estoy aquí</button>
+          <button type="button" id="nMapa">📍 Elegir en el mapa</button></div>
+        <small id="nPunto" class="muted">Sin punto todavía.</small></div>
+    </div>
+    <label for="nNotas">Notas</label><textarea id="nNotas" rows="2" maxlength="5000"></textarea>
+    <div class="fila"><button class="primario" type="submit" id="nGuardar">Añadir</button></div>
+  </form>
+</dialog>
+
+<dialog id="dInforme" class="dinforme">
+  <div class="dhead"><h2 id="informeTitulo">Informe</h2>
+    <div class="fila" style="margin:0"><button class="primario" id="bInformeImprimir">Imprimir / PDF</button>
+      <button id="bInformeBajar">Descargar</button><button class="x" data-cerrar>Cerrar</button></div></div>
+  <iframe id="informeMarco" title="Informe"></iframe>
+</dialog>
+
+<dialog id="dFoto" class="lightbox">
+  <div class="dhead"><h2 id="fotoTitulo">Foto</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <img id="fotoGrande" alt="">
+  <p class="muted" id="fotoPie"></p>
 </dialog>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -151,6 +253,8 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="config.js"></script>
+<script src="red.js"></script>
 <script src="app.js"></script>
+<script src="reparto.js"></script>
 </body>
 </html>

@@ -17,9 +17,14 @@ PSQL=("$PG_BIN/psql" -h "$DIR" -p "$PORT" -U postgres -d postgres -v ON_ERROR_ST
 "${PSQL[@]}" <<'SQL'
 create role anon nologin;
 create role authenticated nologin;
+create role service_role nologin;
+-- Lo mínimo del storage de Supabase para comprobar el bucket.
+create schema storage;
+create table storage.buckets (id text primary key, name text not null, public boolean default false,
+  file_size_limit bigint, allowed_mime_types text[]);
 create schema extensions;
 create extension pgcrypto with schema extensions;
-grant usage on schema public, extensions to anon, authenticated;
+grant usage on schema public, extensions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on sequences to anon, authenticated;
 alter default privileges in schema public grant execute on functions to anon, authenticated;
