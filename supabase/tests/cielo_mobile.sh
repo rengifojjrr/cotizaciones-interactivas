@@ -32,11 +32,11 @@ alter default privileges in schema public grant execute on functions to anon, au
 create table public.cq_otra_app (id int);
 SQL
 
-for f in supabase/migrations/2026120813*_cielo_mobile*.sql; do
+for f in supabase/migrations/20261208*_cielo_mobile*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 # Aplicarlas dos veces no rompe nada ni duplica.
-for f in supabase/migrations/2026120813*_cielo_mobile*.sql; do
+for f in supabase/migrations/20261208*_cielo_mobile*.sql; do
   "${PSQL[@]}" -f "$f"
 done
 

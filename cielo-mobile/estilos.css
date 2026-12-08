@@ -177,6 +177,29 @@ table.reparto th{white-space:nowrap}
 .barra i{display:block;height:100%;background:#1a56a3}
 dialog h3{margin:18px 0 6px}
 #repartoCuerpo{padding-bottom:22px}
+small.opc,h3 small.opc{color:#6b7d90;font-weight:400;font-size:12px}
+.rp-entrada{margin:14px 22px 0}.rp-entrada .muted{font-size:13px}
+.drepartir{width:min(760px,97vw)}
+.drepartir label.check{margin-top:0;font-weight:500}
+.rp-modo{display:flex;flex-direction:column;gap:6px;padding-top:24px}
+@media (max-width:520px){.rp-modo{padding-top:4px}.rp-muns{padding-left:8px}}
+.rp-regiones{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.rp-regiones button{border-radius:20px}
+.rp-regiones button.on{background:#0b4f9c;border-color:#0b4f9c;color:#fff}
+.rp-regiones button small{opacity:.75;margin-left:3px}
+.rp-lista{margin-top:12px;border:1px solid #e2e9f0;border-radius:10px;overflow:hidden}
+.rp-prov{border-top:1px solid #e9eef4;padding:9px 12px}
+.rp-prov:first-child{border-top:0}
+.rp-prov.on{background:#f1f6ff}
+.rp-fila{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.rp-fila label.check{font-weight:400;min-width:170px}
+.rp-fila small{color:#5e7084;flex:1;min-width:160px}
+.rp-muns{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;padding:8px 0 2px 26px}
+.rp-muns small{color:#5e7084}
+.rp-pie{position:sticky;bottom:0;background:#fff;border-top:1px solid #e2e9f0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 22px 16px;margin:12px 0 0}
+.rp-pie #rpResumen{flex:1;min-width:220px;font-size:14px}
+.rp-pie #rpResumen button{padding:4px 9px;font-size:13px;margin:4px 4px 0 0}
+#rpZona{display:block;margin-top:6px;font-size:13px}
 .form-nuevo{padding-bottom:20px}
 @media (max-width:900px){
   header{padding:18px}

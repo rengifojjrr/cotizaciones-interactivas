@@ -1,7 +1,7 @@
 // Cielo Mobile · guarda la página en el aparato para abrirla sin señal. Solo cubre esta carpeta.
 // La página: red primero (con plazo) y, sin señal, lo guardado. Leaflet: guardado (versión fija).
 // Teselas del mapa y fotos: guardadas al verlas, con tope. Nada de Supabase pasa por aquí (son POST o fotos públicas).
-const VERSION = 'cielo-v2-10';
+const VERSION = 'cielo-v2-11';
 const PAGINA = ['./', 'index.html', 'estilos.css', 'red.js', 'app.js', 'reparto.js', 'config.js', 'cuba.json',
   'manifest.webmanifest', 'icono.svg', 'icono-180.png'];
 const LEAFLET = ['https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'];

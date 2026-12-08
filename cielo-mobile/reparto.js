@@ -46,15 +46,19 @@ function pintarReparto() {
       ETAPAS.map(([k]) => `<td class="n">${c[k] || ''}</td>`).join('') +
       `<td class="n">${c.sinFotos || ''}</td><td><div class="barra" title="${avancePct(l)} %"><i style="width:${avancePct(l)}%"></i></div></td><td class="acc">${acc}</td></tr>`;
   };
+  const reparte = puedeRepartir();
   const provs = ordenProvincias().map(pv => {
     const l = tiendas.filter(t => t.provincia === pv);
     const c = cuentas(l);
     const asig = l.filter(t => t.encargado).length;
     return `<tr><td><a href="#" data-prov="${esc(pv)}">${esc(pv)}</a></td><td class="n">${c.n}</td><td class="n">${asig}</td>` +
       `<td class="n">${c.n - asig || ''}</td><td class="n">${c.visitados || ''}</td><td class="n">${c.firmados || ''}</td>` +
-      `<td><div class="barra"><i style="width:${avancePct(l)}%"></i></div></td></tr>`;
+      `<td><div class="barra"><i style="width:${avancePct(l)}%"></i></div></td>` +
+      (reparte ? `<td class="acc"><button data-rprov="${esc(pv)}">Repartir</button></td>` : '') + '</tr>';
   }).join('');
   $('repartoCuerpo').innerHTML = `
+    ${reparte ? `<div class="fila rp-entrada"><button class="primario" id="rRepartir">Repartir por zonas</button>
+      <span class="muted">Una región, varias provincias o unos municipios a una persona, de una vez.</span></div>` : ''}
     <div class="tarjetas">
       <div><strong>${total.n}</strong><span>Locales</span></div>
       <div><strong>${total.n - sinEnc.length}</strong><span>Repartidos (${pct(total.n - sinEnc.length, total.n)} %)</span></div>
@@ -71,9 +75,10 @@ function pintarReparto() {
       un mapa y lo que falta en cada uno. «WhatsApp» prepara un mensaje con la lista para que se lo mandes tú.</p>
     ${puedeRepartir() ? '<div class="fila"><button id="rTodo" class="primario">Informe de todo el reparto</button><button id="rExcel">Descargar todo (Excel)</button></div>' : ''}
     <h3>Por provincia</h3>
-    <div class="tabla"><table class="reparto"><thead><tr><th>Provincia</th><th class="n">Locales</th><th class="n">Repartidos</th><th class="n">Sin encargado</th><th class="n">Visitados</th><th class="n">Firmados</th><th>Avance</th></tr></thead>
+    <div class="tabla"><table class="reparto"><thead><tr><th>Provincia</th><th class="n">Locales</th><th class="n">Repartidos</th><th class="n">Sin encargado</th><th class="n">Visitados</th><th class="n">Firmados</th><th>Avance</th>${reparte ? '<th></th>' : ''}</tr></thead>
     <tbody>${provs}</tbody></table></div>`;
   if ($('rTodo')) $('rTodo').onclick = () => informeTodo();
+  if ($('rRepartir')) $('rRepartir').onclick = () => abrirRepartir();
   if ($('rExcel')) $('rExcel').onclick = () => exportar(ordenarPor('lugar', tiendas), 'Cielo_Mobile_todos');
 }
 
@@ -84,6 +89,8 @@ const ordenarPor = (modo, l) => {
 };
 
 $('repartoCuerpo').addEventListener('click', e => {
+  const rpv = e.target.closest('button[data-rprov]');
+  if (rpv) return abrirRepartir({ provincias: [rpv.dataset.rprov] });
   const b = e.target.closest('button[data-ver],button[data-informe],button[data-wa],button[data-texto],button[data-csv],a[data-prov]');
   if (!b) return;
   e.preventDefault();
@@ -288,13 +295,15 @@ $('bPersonas').onclick = () => { pintarPersonas(); $('dPersonas').showModal(); }
 
 function pintarPersonas() {
   const admin = esAdmin();
+  const reparte = puedeRepartir();
+  const acciones = admin || reparte;
   $('personasAyuda').textContent = admin
     ? 'Quien tiene acceso entra con su enlace personal. «Enlace» crea uno nuevo (el anterior deja de servir) para mandárselo por WhatsApp. El encargado solo puede cambiar sus locales.'
     : 'El equipo y cómo va cada uno.';
   $('bNuevaPersona').hidden = !admin;
   $('fPersona').hidden = true;
   $('cajaEnlace').hidden = true;
-  $('personasLista').innerHTML = personas.length ? `<div class="tabla"><table><thead><tr><th>Nombre</th><th>Zona</th><th>Locales</th><th>Avance</th><th>Acceso</th>${admin ? '<th></th>' : ''}</tr></thead><tbody>` +
+  $('personasLista').innerHTML = personas.length ? `<div class="tabla"><table><thead><tr><th>Nombre</th><th>Zona</th><th>Locales</th><th>Avance</th><th>Acceso</th>${acciones ? '<th></th>' : ''}</tr></thead><tbody>` +
     personas.map(p => {
       const l = locales(p.id);
       return `<tr class="${p.activo ? '' : 'inactiva'}">
@@ -303,12 +312,14 @@ function pintarPersonas() {
       <td><a href="#" data-ver="${p.id}">${l.length}</a></td>
       <td>${l.length ? `<div class="barra" title="${avancePct(l)} %"><i style="width:${avancePct(l)}%"></i></div><small>${cuentas(l).visitados} visitados</small>` : ''}</td>
       <td>${esc(ROLES[p.rol || ''])}${admin && p.rol ? `<br><small>${p.tiene_enlace ? (p.ultimo_acceso ? 'entró ' + fecha(p.ultimo_acceso) : 'enlace sin usar') : 'sin enlace'}</small>` : ''}</td>
-      ${admin ? `<td><button data-editar="${p.id}">Editar</button>${p.rol && p.activo ? `<button data-enlace="${p.id}">Enlace</button>` : ''}</td>` : ''}
+      ${acciones ? `<td class="acc">${reparte && p.activo ? `<button data-repartir="${p.id}">Repartir</button>` : ''}${admin ? `<button data-editar="${p.id}">Editar</button>${p.rol && p.activo ? `<button data-enlace="${p.id}">Enlace</button>` : ''}` : ''}</td>` : ''}
     </tr>`;
     }).join('') + '</tbody></table></div>' : '<p class="muted">Todavía no hay personas.</p>';
 }
 
 $('personasLista').onclick = async e => {
+  const rpa = e.target.closest('[data-repartir]');
+  if (rpa) return abrirRepartir({ persona: rpa.dataset.repartir });
   const ver = e.target.closest('[data-ver]');
   const ed = e.target.closest('[data-editar]');
   const en = e.target.closest('[data-enlace]');
@@ -383,7 +394,7 @@ $('fPersona').onsubmit = async e => {
     const p = await rpc('cielo_guardar_persona', { p_llave: llave, p_datos: datos });
     await refrescarPersonas();
     pintarPersonas();
-    aviso('Guardado');
+    aviso(id ? 'Guardado' : `Guardado. Para darle locales: «Repartir» en su fila.`);
     if (!id && p.rol && confirm(`${p.nombre} tiene acceso. ¿Crear ya su enlace para mandárselo?`)) {
       const r = await rpc('cielo_nuevo_enlace', { p_llave: llave, p_persona: p.id });
       await refrescarPersonas();
@@ -406,7 +417,7 @@ $('bNuevo').onclick = () => {
   opciones($('nEncargado'), [['', '— sin encargado —'], ...personas.filter(p => p.activo).map(p => [p.id, p.nombre])], $('nEncargado').value);
   if (fijando) pararFijar();
   puntoNuevo = null;
-  $('nPunto').textContent = 'Sin punto todavía.';
+  $('nPunto').textContent = 'Sin punto: queda en el centro del municipio hasta que alguien lo marque.';
   $('dNuevo').showModal();
 };
 function municipiosNuevo() {
@@ -431,16 +442,29 @@ $('nGps').onclick = async () => {
 };
 $('fNuevo').onsubmit = async e => {
   e.preventDefault();
-  if (!puntoNuevo) return aviso('Falta el punto en el mapa: «Estoy aquí» o «Elegir en el mapa».', true);
+  // Solo la provincia y el municipio son obligatorios; sin punto, el local queda en el centro de su municipio.
   const datos = {
     provincia: $('nProvincia').value, municipio: $('nMunicipio').value.trim(), nombre: $('nNombre').value.trim(),
-    direccion: $('nDireccion').value.trim(), lat: puntoNuevo[0], lng: puntoNuevo[1],
-    encargado: $('nEncargado').value || null, notas: $('nNotas').value.trim() || null,
+    direccion: $('nDireccion').value.trim(), encargado: $('nEncargado').value || null, notas: $('nNotas').value.trim() || null,
   };
-  if (!datos.municipio || !datos.nombre || !datos.direccion) return aviso('Faltan el municipio, el nombre o la dirección.', true);
+  if (puntoNuevo) Object.assign(datos, { lat: puntoNuevo[0], lng: puntoNuevo[1] });
+  if (!datos.municipio) return aviso('Escribe el municipio.', true);
+
   $('nGuardar').disabled = true;
   try {
-    const t = await rpc('cielo_nueva_tienda', { p_llave: llave, p_datos: datos });
+    let t;
+    try {
+      t = await rpc('cielo_nueva_tienda', { p_llave: llave, p_datos: datos });
+    } catch (err) {
+      // Una base sin la versión nueva lo pedía todo: con punto, se rellena aquí el nombre y la dirección que falten;
+      // sin punto no se inventa uno (saldría como confirmado).
+      if (esRed(err) || ['acceso', 'permiso', 'provincia', 'municipio', 'encargado'].includes(err.message)) throw err;
+      if (!puntoNuevo) throw new Error('sin_punto_base');
+      const relleno = { ...datos, nombre: datos.nombre || 'Local por identificar', direccion: datos.direccion || 'Dirección por confirmar' };
+      if (JSON.stringify(relleno) === JSON.stringify(datos)) throw err;
+      t = await rpc('cielo_nueva_tienda', { p_llave: llave, p_datos: relleno });
+      if (!datos.direccion) t = await rpc('cielo_guardar_tienda', { p_llave: llave, p_id: t.id, p_datos: { identificada: false } });
+    }
     reemplazarTienda(t);
     $('fNuevo').reset();
     pararFijar();
@@ -453,4 +477,251 @@ $('fNuevo').onsubmit = async e => {
   } finally {
     $('nGuardar').disabled = false;
   }
+};
+
+// ── Repartir de golpe: una región, varias provincias o unos municipios a una persona ─────────────────────────
+const REGIONES = [
+  ['Occidente', ['Pinar del Río', 'Artemisa', 'La Habana', 'Mayabeque', 'Matanzas', 'Isla de la Juventud']],
+  ['Centro', ['Cienfuegos', 'Villa Clara', 'Sancti Spíritus', 'Ciego de Ávila', 'Camagüey']],
+  ['Oriente', ['Las Tunas', 'Holguín', 'Granma', 'Santiago de Cuba', 'Guantánamo']],
+];
+// Cómo se escriben las provincias y regiones en «Zona o provincias» (sin tildes ni mayúsculas).
+const ZONA_ALIAS = [
+  [/\boccident/, 'Occidente'], [/\bcentr(o|al)\b/, 'Centro'], [/\boriente\b|\boriental/, 'Oriente'],
+  [/\bhabana\b/, 'La Habana'], [/\bisla\b/, 'Isla de la Juventud'], [/\bsantiago\b/, 'Santiago de Cuba'],
+  [/\bpinar\b/, 'Pinar del Rio'], [/\bciego\b/, 'Ciego de Avila'], [/\bsancti\b|\bspiritus\b/, 'Sancti Spiritus'],
+  [/\btunas\b/, 'Las Tunas'], [/\bvilla clara\b/, 'Villa Clara'],
+];
+const rp = { marcados: new Set(), abiertas: new Set(), hecho: null };   // claves «provincia|municipio»
+const claveMun = t => `${t.provincia}|${t.municipio}`;
+const munsDe = pv => [...new Set(tiendas.filter(t => t.provincia === pv).map(t => t.municipio))].sort((a, b) => a.localeCompare(b, 'es'));
+const rpSeleccion = () => tiendas.filter(t => rp.marcados.has(claveMun(t)));
+const rpDestino = () => { const v = $('rpPersona').value; return v === '' ? undefined : v === '-' ? null : v; };
+const rpTodos = () => document.querySelector('input[name=rpModo]:checked').value === 'todos';
+// Los que cambian de verdad: igual que en la base (con «solo libres», nunca se le quita un local a nadie).
+const rpCambian = (l, dest, todos) => l.filter(t => (t.encargado ?? null) !== dest && (dest === null || todos || !t.encargado));
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+
+function quienesTienen(l) {
+  const c = new Map();
+  for (const t of l) if (t.encargado) c.set(t.encargado, (c.get(t.encargado) || 0) + 1);
+  return [...c].sort((a, b) => b[1] - a[1]).map(([id, n]) => `${nombreDe(id) || 'otra persona'} ${n}`).join(' · ');
+}
+
+function marcarProvincia(pv, si) {
+  for (const m of munsDe(pv)) rp.marcados[si ? 'add' : 'delete'](`${pv}|${m}`);
+}
+function estadoProvincia(pv) {   // 0 nada, 1 algunos municipios, 2 entera
+  const ms = munsDe(pv);
+  const n = ms.filter(m => rp.marcados.has(`${pv}|${m}`)).length;
+  return !n ? 0 : n === ms.length ? 2 : 1;
+}
+
+// Las provincias que nombra el campo «Zona o provincias» de una persona («Oriente», «Granma y Holguín»…).
+function zonaProvincias(texto) {
+  const z = norm(texto);
+  if (!z) return [];
+  const provs = ordenProvincias();
+  const out = new Set();
+  for (const pv of provs) if (z.includes(norm(pv))) out.add(pv);
+  for (const [re, nombre] of ZONA_ALIAS) {
+    if (!re.test(z)) continue;
+    const reg = REGIONES.find(([r]) => r === nombre);
+    for (const pv of reg ? reg[1] : provs.filter(x => norm(x) === norm(nombre))) if (provs.includes(pv)) out.add(pv);
+  }
+  return provs.filter(pv => out.has(pv));
+}
+
+function abrirRepartir({ persona: pid = '', provincias = [] } = {}) {
+  if (!puedeRepartir()) return;
+  rp.marcados = new Set();
+  rp.abiertas = new Set();
+  rp.hecho = null;
+  for (const pv of provincias) marcarProvincia(pv, true);
+  opciones($('rpPersona'), [['', '— elige persona —'], ...personas.filter(p => p.activo).map(p => [p.id, p.nombre]),
+    ['-', 'Nadie (quitar el encargado)']], pid);
+  document.querySelector('input[name=rpModo][value=libres]').checked = true;
+  pintarRepartir();
+  $('dRepartir').showModal();
+}
+$('bRepartir').onclick = () => abrirRepartir();
+
+function pintarRepartir() {
+  // Al repintar se pierde el foco: se devuelve a la misma casilla o botón.
+  const a = document.activeElement;
+  const foco = a && $('dRepartir').contains(a) && a.dataset
+    ? Object.entries(a.dataset).find(([k]) => ['prov', 'mun', 'region', 'abrir'].includes(k)) : null;
+
+  const dest = rpDestino();
+  const p = dest ? persona(dest) : null;
+  const zona = p ? zonaProvincias(p.zona) : [];
+  $('rpZona').hidden = !zona.length;
+  $('rpZona').textContent = zona.length ? `Marcar su zona: ${zona.length > 4 ? plural(zona.length, 'provincia', 'provincias') : zona.join(', ')}` : '';
+
+  const provs = ordenProvincias();
+  $('rpRegiones').innerHTML = REGIONES.map(([r, l]) => {
+    const ls = l.filter(pv => provs.includes(pv));
+    if (!ls.length) return '';
+    const on = ls.every(pv => estadoProvincia(pv) === 2);
+    const n = tiendas.filter(t => ls.includes(t.provincia)).length;
+    return `<button type="button" class="${on ? 'on' : ''}" data-region="${r}" aria-pressed="${on}">${r} <small>${n}</small></button>`;
+  }).join('') + '<button type="button" data-region="*">Todo el país</button><button type="button" data-region="" class="link">Desmarcar todo</button>';
+
+  $('rpProvincias').innerHTML = provs.map(pv => {
+    const l = tiendas.filter(t => t.provincia === pv);
+    const libres = l.filter(t => !t.encargado).length;
+    const st = estadoProvincia(pv);
+    const quien = quienesTienen(l);
+    const abierta = rp.abiertas.has(pv) || st === 1;
+    const ms = munsDe(pv);
+    const muns = abierta ? ms.map(m => {
+      const lm = l.filter(t => t.municipio === m);
+      const lib = lm.filter(t => !t.encargado).length;
+      const info = lm.length > 1 ? [`${lm.length} locales`] : [];
+      if (lib === lm.length) info.push(lm.length > 1 ? 'libres' : 'libre');
+      else { if (lib) info.push(`${lib} libre${lib === 1 ? '' : 's'}`); info.push(quienesTienen(lm)); }
+      return `<label class="check"><input type="checkbox" data-mun="${esc(pv + '|' + m)}" ${rp.marcados.has(pv + '|' + m) ? 'checked' : ''}>
+        ${esc(m)} <small>${esc(info.join(' · '))}</small></label>`;
+    }).join('') : '';
+    return `<div class="rp-prov${st ? ' on' : ''}">
+      <div class="rp-fila"><label class="check"><input type="checkbox" data-prov="${esc(pv)}" ${st === 2 ? 'checked' : ''} ${st === 1 ? 'data-medio="1"' : ''}>
+        <strong>${esc(pv)}</strong></label>
+        <small>${plural(l.length, 'local', 'locales')} · ${libres === l.length ? 'todos libres' : `${libres} libre${libres === 1 ? '' : 's'} · ${esc(quien)}`}</small>
+        ${ms.length > 1 ? `<button type="button" class="link" data-abrir="${esc(pv)}" aria-expanded="${abierta}">${abierta ? 'Ocultar municipios' : `Elegir municipios (${ms.length})`}</button>` : ''}</div>
+      ${abierta ? `<div class="rp-muns">${muns}</div>` : ''}</div>`;
+  }).join('');
+  $('rpProvincias').querySelectorAll('input[data-medio]').forEach(i => { i.indeterminate = true; });
+
+  const sel_ = rpSeleccion();
+  const todos = rpTodos();
+  const cambian = dest === undefined ? [] : rpCambian(sel_, dest, todos);
+  const otros = sel_.filter(t => t.encargado && t.encargado !== dest);
+  let txt;
+  if (rp.hecho && !sel_.length) {
+    const h = rp.hecho, ph = persona(h.pid);
+    txt = `<strong>✓ ${esc(h.texto)}</strong>${ph ? ` <button type="button" data-rinforme="${ph.id}">Su informe</button>${tel(ph) ? `<button type="button" data-rwa="${ph.id}">Mandarle la lista por WhatsApp</button>` : ''}` : ''}`;
+  } else if (!sel_.length) {
+    txt = 'Marca una región, una provincia o unos municipios.';
+  } else {
+    txt = `<strong>${plural(sel_.length, 'local marcado', 'locales marcados')}</strong>`;
+    if (dest === undefined) txt += ' · elige para quién';
+    else if (dest === null) txt += ` · a ${cambian.length} se les quita el encargado`;
+    else {
+      const ya = sel_.filter(t => t.encargado === dest).length;
+      if (ya) txt += ` · ${ya} ya ${ya === 1 ? 'es suyo' : 'son suyos'}`;
+      if (otros.length) txt += todos ? ` · se les quitan a ${esc(quienesTienen(otros))}` : ` · ${otros.length} ${otros.length === 1 ? 'tiene' : 'tienen'} a otra persona y no se tocan`;
+    }
+  }
+  $('rpResumen').innerHTML = txt;
+  $('rpAsignar').disabled = !cambian.length;
+  $('rpAsignar').textContent = dest === null ? `Quitar el encargado a ${cambian.length}`
+    : dest ? `Asignar ${cambian.length} a ${primerNombre(p)}` : 'Asignar';
+
+  if (foco) {
+    const el = $('dRepartir').querySelector(`[data-${foco[0]}="${CSS.escape(foco[1])}"]`);
+    if (el) el.focus();
+  }
+}
+
+$('dRepartir').addEventListener('change', e => {
+  const i = e.target;
+  if (i.dataset.prov != null) marcarProvincia(i.dataset.prov, i.checked);
+  else if (i.dataset.mun != null) rp.marcados[i.checked ? 'add' : 'delete'](i.dataset.mun);
+  else if (i.id !== 'rpPersona' && i.name !== 'rpModo') return;
+  if (i.dataset.prov != null || i.dataset.mun != null) rp.hecho = null;
+  pintarRepartir();
+});
+$('dRepartir').addEventListener('click', e => {
+  const inf = e.target.closest('[data-rinforme]');
+  const wa = e.target.closest('[data-rwa]');
+  if (inf || wa) {
+    const p = persona((inf || wa).dataset[inf ? 'rinforme' : 'rwa']);
+    const l = ruta(locales(p.id));
+    if (inf) abrirInforme([{ p, l }], `Locales de ${p.nombre}`);
+    else window.open(`https://wa.me/${tel(p)}?text=${encodeURIComponent(textoWhatsApp(p, l))}`, '_blank', 'noopener');
+    return;
+  }
+  const b = e.target.closest('button[data-region],button[data-abrir]');
+  if (!b) return;
+  if (b.dataset.abrir != null) {
+    const pv = b.dataset.abrir;
+    if (estadoProvincia(pv) === 1) return aviso('Tiene municipios marcados: desmárcalos o marca la provincia entera.');
+    if (rp.abiertas.has(pv)) rp.abiertas.delete(pv); else rp.abiertas.add(pv);
+  } else {
+    rp.hecho = null;
+    if (b.dataset.region === '*') ordenProvincias().forEach(pv => marcarProvincia(pv, true));
+    else if (b.dataset.region === '') rp.marcados.clear();
+    else {
+      const l = REGIONES.find(([r]) => r === b.dataset.region)[1].filter(pv => munsDe(pv).length);
+      const on = l.every(pv => estadoProvincia(pv) === 2);
+      l.forEach(pv => marcarProvincia(pv, !on));
+    }
+  }
+  pintarRepartir();
+});
+$('rpZona').onclick = () => {
+  const p = persona(rpDestino());
+  zonaProvincias(p && p.zona).forEach(pv => marcarProvincia(pv, true));
+  rp.hecho = null;
+  pintarRepartir();
+};
+
+// Todo en una llamada; si la base aún no tiene esa función, o no hay señal, uno por uno (sin señal, a la cola).
+async function asignarMuchos(lista, dest, soloLibres) {
+  let soloCola = false;
+  try {
+    const r = await rpc('cielo_asignar', { p_llave: llave, p_ids: lista.map(t => t.id), p_encargado: dest, p_solo_libres: soloLibres }, 30000);
+    (r.tiendas || []).forEach(reemplazarTienda);
+    return { ok: r.asignados, enCola: 0, mal: 0 };
+  } catch (e) {
+    if (esRed(e)) soloCola = true;
+    else if (!(e.code === 'PGRST202' || e.status === 404)) throw e;
+  }
+  let ok = 0, enCola = 0, mal = 0;
+  for (const t of lista) {
+    try {
+      const r = await guardarCambios(t, { encargado: dest }, soloCola);
+      if (r === 'ok') ok++; else { enCola++; soloCola = true; }
+      $('rpAsignar').textContent = `${ok + enCola}/${lista.length}…`;
+    } catch (e) {
+      if (e.message === 'acceso' || e.message === 'permiso') throw e;
+      mal++;
+    }
+  }
+  return { ok, enCola, mal };
+}
+
+$('rpAsignar').onclick = async () => {
+  const dest = rpDestino();
+  if (dest === undefined) return;
+  const todos = rpTodos();
+  const cambian = rpCambian(rpSeleccion(), dest, todos);
+  if (!cambian.length) return;
+  const quitados = cambian.filter(t => t.encargado);
+  if (dest === null && !confirm(`¿Quitar el encargado a ${plural(cambian.length, 'local', 'locales')}? (${quienesTienen(cambian)})`)) return;
+  if (dest !== null && quitados.length && !confirm(`Esto les quita locales a: ${quienesTienen(quitados)}. ¿Seguir?`)) return;
+  $('rpAsignar').disabled = true;
+  $('rpAsignar').textContent = 'Asignando…';
+  let r;
+  try {
+    r = await asignarMuchos(cambian, dest, !todos);
+  } catch (e) {
+    aviso(motivo(e), true);
+    pintarRepartir();
+    if (e.message === 'acceso') inicio();
+    return;
+  }
+  const n = r.ok + r.enCola;
+  const nombre = dest ? nombreDe(dest) : '';
+  rp.hecho = n ? { pid: dest, texto: dest ? `${plural(n, 'local', 'locales')} para ${nombre}` : `${plural(n, 'local', 'locales')} sin encargado` } : null;
+  rp.marcados.clear();
+  prepararFiltros();
+  render();
+  if (sel && tienda(sel) && !formSucio && !fijando) pintarDetalle(tienda(sel));
+  if ($('dPersonas').open) pintarPersonas();
+  if ($('dReparto').open) pintarReparto();
+  pintarRepartir();
+  aviso((dest ? `Listo: ${plural(n, 'local', 'locales')} para ${nombre}` : `Listo: ${plural(n, 'local', 'locales')} sin encargado`) +
+    (r.enCola ? `; ${r.enCola} sin señal: quedaron en el aparato y se envían solos` : '') +
+    (r.mal ? `; ${r.mal} no se pudieron` : '') + '.', !!r.mal);
 };

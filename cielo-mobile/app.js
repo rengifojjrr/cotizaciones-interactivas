@@ -113,6 +113,9 @@ function motivo(e) {
     sin_red: 'Sin conexión.',
     no_existe: 'Eso ya no existe. Recarga la página.',
     encargado: 'Esa persona ya no está en el equipo.',
+    municipio: 'Escribe el municipio.',
+    datos: 'Faltan datos: revisa lo que marcaste.',
+    sin_punto_base: 'Para añadirlo sin punto falta actualizar la base. Mientras tanto marca el punto: «Estoy aquí» o «Elegir en el mapa».',
     provincia: 'Elige una provincia de la lista.',
     muchas_fotos: 'Ese local ya tiene 40 fotos.',
     grande: 'La foto es demasiado grande.',
@@ -382,6 +385,7 @@ function mostrarApp() {
   $('yo').textContent = `${yo.nombre} · ${ROLES[yo.rol || '']}`;
   $('bActividad').hidden = rango() < 3;
   $('bNuevo').hidden = !puedeRepartir();
+  $('bRepartir').hidden = !puedeRepartir();
   $('bPersonas').textContent = esAdmin() ? 'Equipo y enlaces' : 'Equipo';
   const mios = misLocales().length;
   $('cajaMios').hidden = !mios && yo.rol !== 'encargado';
@@ -856,7 +860,7 @@ function pintarDetalle(t) {
         <div><label for="tEstado">Disponibilidad</label><select id="tEstado" ${dis}>${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${k === t.estado ? 'selected' : ''}>${v.t}</option>`).join('')}</select></div>
       </div>
       <label for="tEncargado">Encargado</label><select id="tEncargado" ${reparte ? '' : 'disabled'}>${opcPersonas}</select>
-      <h3>Lo que se sabe del local</h3>
+      <h3>Lo que se sabe del local <small class="opc">(todo opcional: se rellena cuando se sepa)</small></h3>
       <div class="checks">
         <div><label for="tDirConf">Dirección confirmada</label><select id="tDirConf" ${dis}><option value="false" ${!t.direccion_confirmada ? 'selected' : ''}>No</option><option value="true" ${t.direccion_confirmada ? 'selected' : ''}>Sí</option></select></div>
         <div><label for="tApta">Apto para vender</label><select id="tApta" ${dis}>${sino(t.apta_venta)}</select></div>
@@ -866,7 +870,7 @@ function pintarDetalle(t) {
       <details ${t.identificada ? '' : 'open'}>
         <summary class="muted">Corregir el nombre o la dirección de la oficina</summary>
         <label for="tNombre">Oficina</label><input id="tNombre" maxlength="200" value="${esc(t.nombre)}" ${dis}>
-        <label for="tDireccion">Dirección</label><input id="tDireccion" maxlength="400" value="${esc(t.direccion)}" ${dis}>
+        <label for="tDireccion">Dirección</label><input id="tDireccion" maxlength="400" value="${esc(t.direccion)}" placeholder="Dirección por confirmar" ${dis}>
         <label class="check-inline"><input type="checkbox" id="tIdent" ${t.identificada ? 'checked' : ''} ${dis}> Oficina identificada</label>
       </details>
       <label for="tNotas">Notas de seguimiento</label>
@@ -950,7 +954,9 @@ async function guardarTienda(t) {
     notas: $('tNotas').value.trim() || null,
   };
   if (!puedeRepartir()) delete v.encargado;
-  if (!v.nombre || !v.direccion) return aviso('La oficina y la dirección no pueden quedar vacías.', true);
+  // Nada es obligatorio: sin nombre se queda el que tenía; sin dirección, «Dirección por confirmar».
+  if (!v.nombre) delete v.nombre;
+  if (!v.direccion) v.direccion = 'Dirección por confirmar';
   if (v.metros != null && !(Number.isInteger(v.metros) && v.metros >= 1 && v.metros <= 100000)) return aviso('Los metros tienen que ser un número entero.', true);
   const cambios = {};
   for (const [k, val] of Object.entries(v)) if ((t[k] ?? null) !== val) cambios[k] = val;

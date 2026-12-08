@@ -25,6 +25,7 @@
   <nav class="acciones" id="acciones" hidden>
     <span class="yo" id="yo"></span>
     <button id="bMios" class="mios" hidden></button>
+    <button id="bRepartir" hidden>Repartir</button>
     <button id="bReparto">Reparto e informes</button>
     <button id="bNuevo" hidden>+ Añadir local</button>
     <button id="bPersonas">Equipo</button>
@@ -174,14 +175,15 @@
   <div id="personasLista"></div>
   <form id="fPersona" class="form-persona" hidden>
     <h3 id="fPersonaTitulo">Nueva persona</h3>
+    <p class="muted">Solo hace falta el nombre: lo demás se rellena cuando se sepa. Sus locales se le dan con «Repartir».</p>
     <input type="hidden" id="pId">
     <div class="two">
       <div><label for="pNombre">Nombre</label><input id="pNombre" maxlength="120" required></div>
-      <div><label for="pTelefono">WhatsApp</label><input id="pTelefono" maxlength="40" placeholder="+53 5…"></div>
+      <div><label for="pTelefono">WhatsApp <small class="opc">(opcional)</small></label><input id="pTelefono" maxlength="40" placeholder="+53 5…"></div>
     </div>
     <div class="two">
-      <div><label for="pZona">Zona o provincias</label><input id="pZona" maxlength="200"></div>
-      <div><label for="pCorreo">Correo</label><input id="pCorreo" type="email" maxlength="160"></div>
+      <div><label for="pZona">Zona o provincias <small class="opc">(opcional)</small></label><input id="pZona" maxlength="200" placeholder="Ej.: Oriente, o Granma y Holguín"></div>
+      <div><label for="pCorreo">Correo <small class="opc">(opcional)</small></label><input id="pCorreo" type="email" maxlength="160"></div>
     </div>
     <div class="two">
       <div><label for="pRol">Acceso a esta página</label>
@@ -194,7 +196,7 @@
         </select></div>
       <div><label class="check"><input type="checkbox" id="pActivo" checked> Activa</label></div>
     </div>
-    <label for="pNotas">Notas (solo las ven los administradores)</label><textarea id="pNotas" rows="2" maxlength="2000"></textarea>
+    <label for="pNotas">Notas <small class="opc">(opcional, solo las ven los administradores)</small></label><textarea id="pNotas" rows="2" maxlength="2000"></textarea>
     <div class="fila"><button class="primario" type="submit">Guardar</button>
       <button type="button" id="bCancelarPersona">Cancelar</button></div>
   </form>
@@ -207,6 +209,22 @@
   <div id="repartoCuerpo"></div>
 </dialog>
 
+<dialog id="dRepartir" class="drepartir">
+  <div class="dhead"><h2>Repartir locales</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <p class="muted">Elige a la persona y marca una región, provincias enteras o solo algunos municipios. Se le asignan todos de una vez.</p>
+  <div class="two">
+    <div><label for="rpPersona">Para</label><select id="rpPersona"></select>
+      <button type="button" class="link" id="rpZona" hidden></button></div>
+    <div class="rp-modo">
+      <label class="check"><input type="radio" name="rpModo" value="libres" checked> Solo los que no tienen encargado</label>
+      <label class="check"><input type="radio" name="rpModo" value="todos"> Todos (también se los quita a quien los tenga)</label>
+    </div>
+  </div>
+  <div class="rp-regiones" id="rpRegiones"></div>
+  <div class="rp-lista" id="rpProvincias"></div>
+  <div class="rp-pie"><span id="rpResumen" aria-live="polite"></span><button class="primario" id="rpAsignar" disabled>Asignar</button></div>
+</dialog>
+
 <dialog id="dActividad">
   <div class="dhead"><h2>Actividad</h2><button class="x" data-cerrar>Cerrar</button></div>
   <div id="actividadLista" class="actividad"></div>
@@ -216,22 +234,22 @@
   <div class="dhead"><h2>Añadir un local</h2><button class="x" data-cerrar>Cerrar</button></div>
   <form id="fNuevo" class="form-nuevo">
     <p class="muted">Para un local que no está en la lista (otro en el mismo municipio, uno que encontró el equipo…).
-      Recibe el siguiente número CM-.</p>
+      Recibe el siguiente número CM-. Solo hacen falta la provincia y el municipio: lo demás se rellena luego.</p>
     <div class="two">
       <div><label for="nProvincia">Provincia</label><select id="nProvincia" required></select></div>
       <div><label for="nMunicipio">Municipio</label><input id="nMunicipio" maxlength="80" list="nMunicipios" required>
         <datalist id="nMunicipios"></datalist></div>
     </div>
-    <label for="nNombre">Nombre del local u oficina</label><input id="nNombre" maxlength="200" required>
-    <label for="nDireccion">Dirección</label><input id="nDireccion" maxlength="400" required>
+    <label for="nNombre">Nombre del local u oficina <small class="opc">(opcional)</small></label><input id="nNombre" maxlength="200">
+    <label for="nDireccion">Dirección <small class="opc">(opcional)</small></label><input id="nDireccion" maxlength="400">
     <div class="two">
       <div><label for="nEncargado">Encargado</label><select id="nEncargado"></select></div>
-      <div><label>Punto en el mapa</label>
+      <div><label>Punto en el mapa <small class="opc">(opcional)</small></label>
         <div class="fila apretada"><button type="button" id="nGps">📡 Estoy aquí</button>
           <button type="button" id="nMapa">📍 Elegir en el mapa</button></div>
-        <small id="nPunto" class="muted">Sin punto todavía.</small></div>
+        <small id="nPunto" class="muted">Sin punto: queda en el centro del municipio hasta que alguien lo marque.</small></div>
     </div>
-    <label for="nNotas">Notas</label><textarea id="nNotas" rows="2" maxlength="5000"></textarea>
+    <label for="nNotas">Notas <small class="opc">(opcional)</small></label><textarea id="nNotas" rows="2" maxlength="5000"></textarea>
     <div class="fila"><button class="primario" type="submit" id="nGuardar">Añadir</button></div>
   </form>
 </dialog>

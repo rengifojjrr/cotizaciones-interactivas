@@ -205,17 +205,76 @@ begin
   begin perform public.cielo_nueva_tienda(a, '{"provincia":"Holguín","municipio":"Moa","nombre":"X","direccion":"Y","lat":22,"lng":-80,"estado":"disponible"}');
     raise exception 'campo no permitido al crear';
   exception when invalid_parameter_value then null; end;
-  begin perform public.cielo_nueva_tienda(a, '{"provincia":"Holguín","municipio":"Moa","nombre":"","direccion":"Y","lat":22,"lng":-80}');
-    raise exception 'sin nombre';
-  exception when check_violation then null; end;
-  assert jsonb_array_length(public.cielo_datos(a) -> 'tiendas') = 170, 'ya son 170';
+  -- Solo la provincia y el municipio son obligatorios: lo demás se rellena luego.
+  t := public.cielo_nueva_tienda(a, '{"provincia":"Holguín","municipio":"Moa","nombre":"","direccion":" "}');
+  assert t ->> 'id' = 'CM-171' and t ->> 'nombre' = 'Local por identificar' and t ->> 'direccion' = 'Dirección por confirmar',
+    'sin nombre ni dirección';
+  assert not (t ->> 'identificada')::boolean and t ->> 'ubicacion' = 'municipio' and t ->> 'ubicacion_detalle' like '%municipio%',
+    'sin punto queda en el centro del municipio';
+  assert (select abs((x ->> 'lat')::float - (t ->> 'lat')::float) < 0.05 and abs((x ->> 'lng')::float - (t ->> 'lng')::float) < 0.05
+            from jsonb_array_elements(public.cielo_datos(a) -> 'tiendas') x where x ->> 'id' = 'CM-135'),
+    'cerca de la oficina de Moa';
+  t := public.cielo_nueva_tienda(a, '{"provincia":"Granma","municipio":"Pueblo Nuevo","lat":20.3}');
+  assert t ->> 'id' = 'CM-172' and t ->> 'ubicacion' = 'municipio' and t ->> 'ubicacion_detalle' like '%provincia%',
+    'municipio nuevo y medio punto: el centro de la provincia';
+  begin perform public.cielo_nueva_tienda(a, '{"provincia":"Holguín","municipio":"  "}'); raise exception 'sin municipio';
+  exception when invalid_parameter_value then null; end;
+  assert jsonb_array_length(public.cielo_datos(a) -> 'tiendas') = 172, 'ya son 172';
   assert (select count(*) from jsonb_array_elements(public.cielo_historial(a)) x where x -> 'cambio' ? 'alta'
-           and x ->> 'tienda' like 'CM-1%') = 2, 'las altas quedan anotadas';
+           and x ->> 'tienda' like 'CM-1%') = 4, 'las altas quedan anotadas';
+end $$;
+
+-- Repartir de golpe: la editora le da Granma a Marta y luego a Pedro; por omisión no se toca lo que ya tiene alguien.
+do $$
+declare
+  a text := (select llave from t_llaves where quien = 'ana');
+  p text := (select llave from t_llaves where quien = 'pedro');
+  l text := (select llave from t_llaves where quien = 'luis');
+  pedro uuid := (select id from t_llaves where quien = 'pedro');
+  marta uuid := (select id from t_llaves where quien = 'marta');
+  granma text[];
+  r jsonb;
+begin
+  select array_agg(x ->> 'id' order by x ->> 'id') into granma
+    from jsonb_array_elements(public.cielo_datos(a) -> 'tiendas') x where x ->> 'provincia' = 'Granma';
+  assert cardinality(granma) = 14, 'Granma: 13 del registro y el que se añadió';
+  assert (select count(*) from jsonb_array_elements(public.cielo_historial(a)) x
+           where x ->> 'tienda' = any (granma) and x -> 'cambio' ? 'encargado') = 0, 'nadie había repartido Granma';
+  r := public.cielo_asignar(a, array['CM-139', 'CM-140'], marta);
+  assert (r ->> 'asignados')::int = 2 and jsonb_array_length(r -> 'tiendas') = 2, 'dos para Marta';
+  r := public.cielo_asignar(a, granma, pedro);
+  assert (r ->> 'asignados')::int = 12, 'solo los libres';
+  assert jsonb_array_length(r -> 'tiendas') = 14, 'devuelve todos los pedidos';
+  assert (select count(*) from jsonb_array_elements(r -> 'tiendas') x where (x ->> 'encargado')::uuid = pedro) = 12, 'doce de Pedro';
+  assert (select count(*) from jsonb_array_elements(r -> 'tiendas') x where (x ->> 'encargado')::uuid = marta) = 2,
+    'Marta conserva los suyos';
+  r := public.cielo_asignar(a, granma, pedro);
+  assert (r ->> 'asignados')::int = 0, 'repetirlo no cambia nada';
+  r := public.cielo_asignar(a, granma, pedro, false);
+  assert (r ->> 'asignados')::int = 2, 'con «todos» se los quita a Marta';
+  assert (select count(*) from jsonb_array_elements(r -> 'tiendas') x where (x ->> 'encargado')::uuid = pedro) = 14, 'Granma entera';
+  assert (select count(*) from jsonb_array_elements(public.cielo_historial(a)) x
+           where x ->> 'tienda' = any (granma) and x -> 'cambio' ? 'encargado') = 16, 'cada local cambiado queda en el historial';
+  assert public.cielo_historial(a, 'CM-139') -> 0 -> 'cambio' -> 'encargado' ->> 'antes' = marta::text,
+    'el historial dice a quién se le quitó';
+  r := public.cielo_asignar(a, array['CM-139', 'CM-999'], null);
+  assert (r ->> 'asignados')::int = 1 and r -> 'tiendas' -> 0 ->> 'encargado' is null,
+    'quitar el encargado; un número que no existe se ignora';
+  begin perform public.cielo_asignar(p, granma, pedro); raise exception 'el encargado repartió';
+  exception when insufficient_privilege then null; end;
+  begin perform public.cielo_asignar(l, granma, pedro); raise exception 'el lector repartió';
+  exception when insufficient_privilege then null; end;
+  begin perform public.cielo_asignar(a, '{}'::text[], pedro); raise exception 'lista vacía';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.cielo_asignar(a, granma, '00000000-0000-0000-0000-000000000000'); raise exception 'persona inventada';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.cielo_asignar('cm_llave-que-no-existe-xxxxxxxxxxxxxxx', granma, pedro); raise exception 'sin llave';
+  exception when sqlstate '28000' then null; end;
 end $$;
 
 -- El lector solo mira.
 do $$ declare l text := (select llave from t_llaves where quien = 'luis'); begin
-  assert jsonb_array_length(public.cielo_datos(l) -> 'tiendas') = 170, 'el lector ve los locales';
+  assert jsonb_array_length(public.cielo_datos(l) -> 'tiendas') = 172, 'el lector ve los locales';
   begin perform public.cielo_guardar_tienda(l, 'CM-003', '{"estado":"disponible"}'); raise exception 'el lector cambió algo';
   exception when insufficient_privilege then null; end;
 end $$;
@@ -328,6 +387,7 @@ do $$ begin
     'la función de borde debe poder dar de alta';
   assert has_function_privilege('anon', 'public.cielo_datos(text)', 'execute'), 'cielo_datos debe poder llamarse';
   assert has_function_privilege('anon', 'public.cielo_nueva_tienda(text,jsonb)', 'execute'), 'cielo_nueva_tienda';
+  assert has_function_privilege('anon', 'public.cielo_asignar(text,text[],uuid,boolean)', 'execute'), 'cielo_asignar';
   assert (select count(*) from pg_proc where proname like 'cielo%' and prosecdef
            and not (proconfig @> array['search_path=""'])) = 0, 'toda función definer con search_path vacío';
   assert (select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace

@@ -20,8 +20,16 @@ navegador, sino en el Supabase del proyecto (`vajbsfgojtunamhrzrpf`), con histor
 - **Reparto e informes**: resumen por persona y por provincia; por cada persona, su informe (para imprimir o guardar
   como PDF, con mapa y casillas de «por hacer»), el texto listo para WhatsApp y su Excel. También el informe de todo
   el reparto.
-- **Añadir local**: uno que no está en la lista recibe el siguiente `CM-` (tipo «Adicional»), con punto del GPS o
-  elegido en el mapa.
+- **Repartir** (editor o administrador): a una persona, de una vez, una región (Occidente, Centro, Oriente), varias
+  provincias o solo algunos municipios. Por omisión solo los locales sin encargado; con «Todos» también se los quita a
+  quien los tenga (y lo pregunta). Se abre desde la cabecera, desde cada persona del equipo («Repartir») y desde cada
+  provincia en «Reparto e informes». Si la persona tiene escrita su zona («Oriente», «Granma y Holguín»), un clic la marca.
+  Cada local cambiado queda en el historial.
+- **Nada obligatorio salvo lo mínimo**: de una persona solo el nombre; de un local nuevo, la provincia y el municipio
+  (sin punto queda en el centro de su municipio; sin nombre, «Local por identificar»; sin dirección, «Dirección por
+  confirmar»). Lo demás se rellena luego.
+- **Añadir local**: uno que no está en la lista recibe el siguiente `CM-` (tipo «Adicional»), con punto del GPS,
+  elegido en el mapa o sin punto.
 - **Sin señal**: la página y los datos quedan en el teléfono; los cambios y las fotos esperan en una cola y salen solos
   al volver la señal. «Mapa ligero» cambia las teselas por el contorno de Cuba. Se puede instalar en la pantalla de
   inicio (la primera vez hay que abrir el enlace personal dentro de la app instalada).
@@ -44,7 +52,8 @@ Con la base sin personas, la página ofrece «Crear administrador» una sola vez
 
 - **Datos** (`public.cielo_*`): `cielo_tiendas`, `cielo_personas`, `cielo_fotos`, `cielo_cambios` (historial). Todo
   pasa por funciones `security definer` con la llave; las tablas no se leen directo. Migraciones:
-  `supabase/migrations/2026120813*_cielo_mobile*.sql` (estructura, los 168 locales y los 95 puntos de OSM).
+  `supabase/migrations/20261208*_cielo_mobile*.sql` (estructura, los 168 locales, los 95 puntos de OSM y
+  `…150000_cielo_mobile_repartir.sql`: `cielo_asignar` y el alta con lo mínimo).
 - **Fotos**: bucket público `cielo-fotos` (lectura) y función de borde `cielo-fotos`
   (`supabase/functions/cielo-fotos/index.ts`), la única que escribe en él, con la llave de servicio, tras comprobar
   la llave y el permiso en la base.
