@@ -139,7 +139,7 @@ values
   ('CM-129', 'Holguín', 'Cacocum', 'Municipal', 'Oficina Comercial Cacocum', 'Telecorreo Cacocum.', true, 'A', null, 20.73682, -76.32622),
   ('CM-130', 'Holguín', 'Calixto García', 'Municipal', 'Oficina principal por identificar', 'Pendiente: no se confirmó una dirección de oficina principal.', false, null, 'No acredita la existencia de una oficina seleccionada.', 20.86337, -76.63903),
   ('CM-131', 'Holguín', 'Cueto', 'Municipal', 'Oficina Comercial Cueto', 'Ave. 26 de Julio s/n e/ Ángel Rodríguez y Luis Beltrán. Cueto.', true, 'A', null, 20.64855, -75.92967),
-  ('CM-132', 'Holguín', 'Frank País', 'Municipal', 'Oficina Comercial Frank País', 'Calle Libertad s/n. Frank País.', true, 'A', null, 20.66358, -75.26858),
+  ('CM-132', 'Holguín', 'Frank País', 'Municipal', 'Oficina Comercial Frank País', 'Calle Libertad s/n. Frank País.', true, 'A', null, 20.66358, -75.26858),
   ('CM-133', 'Holguín', 'Gibara', 'Municipal', 'Oficina Comercial Gibara', 'Independencia No. 67 e/ Cuba y Maceo. Gibara.', true, 'A', null, 21.10982, -76.13031),
   ('CM-134', 'Holguín', 'Mayarí', 'Municipal', 'Oficina principal por identificar', 'Pendiente: no se confirmó una dirección de oficina principal.', false, null, 'No acredita la existencia de una oficina seleccionada.', 20.65520, -75.67923),
   ('CM-135', 'Holguín', 'Moa', 'Municipal', 'Oficina principal por identificar', 'Pendiente: no se confirmó una dirección de oficina principal.', false, null, 'No acredita la existencia de una oficina seleccionada.', 20.65776, -74.95075),
