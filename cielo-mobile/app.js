@@ -700,6 +700,7 @@ function iniciarMapa() {
   mapa = L.map('mapa', { zoomSnap: 0.5, minZoom: 5, maxBounds: [[17, -88], [26, -71]], preferCanvas: true });
   fondoTeselas = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    referrerPolicy: 'strict-origin-when-cross-origin',   // sin «Referer», OpenStreetMap bloquea las teselas
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   });
   aplicarFondo();
