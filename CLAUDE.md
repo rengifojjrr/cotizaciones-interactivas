@@ -4,7 +4,7 @@
 ## Supabase compartido: cada app toca solo lo suyo
 
 El proyecto de Supabase `vajbsfgojtunamhrzrpf` lo comparten varias apps de Juan (IAM-IGO, CEM, Tumbo (Marketplace), Pasarelas, Mi tienda, Registro forestal, FB 360, Orlando (KKG), Tabaco y otras).
-**Lo de esta app (Cotizaciones interactivas) es:** las tablas y funciones `public.cq_*`, las tablas `quotes` y `quote_events` y sus funciones (`get_quote`, `upsert_quote`, `log_quote_event`, `admin_list_quotes`, `admin_list_events`). Todo lo demás, aunque esté en `public`, es de otra app.
+**Lo de esta app (Cotizaciones interactivas) es:** las tablas y funciones `public.cq_*`, las tablas `quotes` y `quote_events` y sus funciones (`get_quote`, `upsert_quote`, `log_quote_event`, `admin_list_quotes`, `admin_list_events`) y, en la carpeta `cielo-mobile/`, las tablas y funciones `public.cielo_*` (Cielo Mobile: mapa y asignación de locales en Cuba). Todo lo demás, aunque esté en `public`, es de otra app.
 
 1. Solo se crea, cambia o borra lo de esta app. Nada ajeno: ni tablas, funciones, políticas, disparadores, buckets,
    trabajos de pg_cron, funciones de borde ni secretos.

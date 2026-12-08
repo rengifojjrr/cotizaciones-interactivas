@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Cielo Mobile · Mapa de tiendas</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">CIELO MOBILE</div>
+    <h1>Mapa de tiendas · Cuba</h1>
+    <p>Locales provinciales y municipales · asignación del equipo</p>
+  </div>
+  <div class="acciones" id="acciones" hidden>
+    <span class="yo" id="yo"></span>
+    <button id="bPersonas">Personas</button>
+    <button id="bActividad">Actividad</button>
+    <button id="bExportar">Descargar Excel</button>
+    <button id="bSalir" title="Cerrar sesión en este navegador">Salir</button>
+  </div>
+</header>
+
+<!-- Entrada: sin enlace guardado -->
+<section id="entrada" class="entrada" hidden>
+  <div class="panel caja">
+    <div id="entradaMsg" class="aviso" hidden></div>
+    <div id="primerAdmin" hidden>
+      <h2>Configurar el mapa</h2>
+      <p>Todavía no hay administrador. Escribe tu nombre: quedarás como administrador y recibirás tu enlace personal.</p>
+      <label for="nombreAdmin">Tu nombre</label>
+      <input id="nombreAdmin" maxlength="120" autocomplete="name">
+      <button class="primario" id="bCrearAdmin">Crear administrador</button>
+    </div>
+    <div id="pedirEnlace" hidden>
+      <h2>Entrar</h2>
+      <p>Para entrar necesitas tu enlace personal. Pídeselo al administrador y ábrelo en este navegador.</p>
+      <label for="pegarEnlace">¿Ya lo tienes? Pégalo aquí</label>
+      <input id="pegarEnlace" placeholder="https://…#k=cm_…" autocomplete="off">
+      <button class="primario" id="bPegar">Entrar</button>
+    </div>
+    <div id="enlaceNuevo" hidden>
+      <h2>Listo: este es tu enlace</h2>
+      <p><strong>Guárdalo</strong> (por ejemplo, mándatelo por WhatsApp). Es tu llave: quien lo tenga entra como tú.
+        No se vuelve a mostrar; si lo pierdes, otro administrador te genera uno nuevo.</p>
+      <div class="enlace" id="enlaceTexto"></div>
+      <div class="fila">
+        <button id="bCopiarPropio">Copiar enlace</button>
+        <button class="primario" id="bEntrarYa">Entrar al mapa</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <section class="stats" id="stats"></section>
+  <div class="notice"><strong>Base preliminar.</strong> Los puntos marcan el municipio, <strong>no la puerta de la
+    oficina</strong>, salvo los que alguien fijó en el mapa (borde negro). Las direcciones salen de directorios
+    públicos: hay que confirmarlas antes de ofrecer un local.</div>
+  <div class="layout">
+    <aside class="panel">
+      <div class="filters">
+        <strong>Explorar locales</strong>
+        <label for="q">Buscar municipio, oficina o dirección</label>
+        <input id="q" type="search" placeholder="Ej.: Artemisa, Bayamo…">
+        <label for="fProvincia">Provincia</label>
+        <select id="fProvincia"><option value="">Todas las provincias</option></select>
+        <div class="two">
+          <div><label for="fEstado">Estado</label>
+            <select id="fEstado"><option value="">Todos</option></select></div>
+          <div><label for="fTipo">Tipo</label>
+            <select id="fTipo"><option value="">Todos</option><option>Provincial</option>
+              <option>Municipal</option><option>Especial</option></select></div>
+        </div>
+        <label for="fEncargado">Encargado</label>
+        <select id="fEncargado"></select>
+        <label for="fIdent">Oficina</label>
+        <select id="fIdent"><option value="">Todas</option><option value="si">Identificada</option>
+          <option value="no">Por identificar</option></select>
+        <button id="bLimpiar" class="ancho">Limpiar filtros</button>
+      </div>
+      <div class="results-head" id="cuenta" aria-live="polite"></div>
+      <div class="masivo" id="masivo" hidden>
+        <label for="masivoA">Asignar todos los de la lista a</label>
+        <div class="fila"><select id="masivoA"></select><button id="bMasivo">Asignar</button></div>
+      </div>
+      <div class="list" id="lista"></div>
+    </aside>
+    <section class="derecha">
+      <div class="panel">
+        <div class="maphead">
+          <strong>Red territorial</strong>
+          <div class="legend" id="leyenda"></div>
+        </div>
+        <div id="mapa" class="mapa" role="region" aria-label="Mapa de Cuba con los locales"></div>
+        <div class="map-bottom" id="mapaPie">El color es el estado del local. Relleno pálido = oficina por identificar.</div>
+      </div>
+      <article class="panel detail" id="detalle">
+        <h2>Elige un local</h2>
+        <p class="muted">Pulsa un punto del mapa o una fila de la lista para ver la dirección, asignarlo y anotar lo que se sabe.</p>
+      </article>
+    </section>
+  </div>
+</main>
+
+<dialog id="dPersonas">
+  <div class="dhead"><h2>Personas</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <p class="muted" id="personasAyuda"></p>
+  <div id="personasLista"></div>
+  <form id="fPersona" class="form-persona" hidden>
+    <h3 id="fPersonaTitulo">Nueva persona</h3>
+    <input type="hidden" id="pId">
+    <div class="two">
+      <div><label for="pNombre">Nombre</label><input id="pNombre" maxlength="120" required></div>
+      <div><label for="pTelefono">WhatsApp</label><input id="pTelefono" maxlength="40" placeholder="+53 5…"></div>
+    </div>
+    <div class="two">
+      <div><label for="pZona">Zona o provincias</label><input id="pZona" maxlength="200"></div>
+      <div><label for="pCorreo">Correo</label><input id="pCorreo" type="email" maxlength="160"></div>
+    </div>
+    <div class="two">
+      <div><label for="pRol">Acceso a esta página</label>
+        <select id="pRol">
+          <option value="">Sin acceso (solo se le asignan locales)</option>
+          <option value="lector">Solo mira</option>
+          <option value="editor">Puede editar y asignar</option>
+          <option value="admin">Administrador</option>
+        </select></div>
+      <div><label class="check"><input type="checkbox" id="pActivo" checked> Activa</label></div>
+    </div>
+    <label for="pNotas">Notas</label><textarea id="pNotas" rows="2" maxlength="2000"></textarea>
+    <div class="fila"><button class="primario" type="submit">Guardar</button>
+      <button type="button" id="bCancelarPersona">Cancelar</button></div>
+  </form>
+  <div class="fila" id="personasPie"><button class="primario" id="bNuevaPersona">+ Añadir persona</button></div>
+  <div id="cajaEnlace" class="caja-enlace" hidden></div>
+</dialog>
+
+<dialog id="dActividad">
+  <div class="dhead"><h2>Actividad</h2><button class="x" data-cerrar>Cerrar</button></div>
+  <div id="actividadLista" class="actividad"></div>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
